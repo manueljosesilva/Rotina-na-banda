@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Rotina na Banda">
+    <title>Minha Rotina na Banda</title>
+    <link rel="manifest" href="manifest.json">
+    
+    <style>
+        :root { --bg: #111827; --card: #1f2937; --text: #f9fafb; --kumbu: #10b981; --moral: #f59e0b; --btn: #ef4444; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 15px; text-align: center; }
+        .container { max-width: 500px; margin: 0 auto; padding-bottom: 30px; }
+        
+        h1 { font-size: 1.6rem; color: #fbbf24; margin-bottom: 5px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);}
+        .day-info { font-size: 1rem; color: #9ca3af; margin-bottom: 20px; }
+        
+        .card { background: var(--card); border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); border: 1px solid #374151; }
+        
+        .stats-container { display: flex; justify-content: space-between; margin-bottom: 20px; gap: 10px; }
+        .stat-box { flex: 1; background: #111827; padding: 15px; border-radius: 12px; border-bottom: 4px solid; }
+        .stat-box.kumbu { border-color: var(--kumbu); }
+        .stat-box.moral { border-color: var(--moral); }
+        .stat-title { font-size: 0.8rem; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; }
+        .stat-value { font-size: 1.4rem; font-weight: bold; margin-top: 5px; }
+        
+        .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        
+        button { padding: 16px; border: none; border-radius: 12px; font-size: 1rem; font-weight: bold; cursor: pointer; color: white; transition: transform 0.1s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        button:active { transform: scale(0.95); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .btn-trabalhar { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .btn-descansar { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .btn-dormir { background: linear-gradient(135deg, #ef4444, #b91c1c); width: 100%; margin-top: 10px; font-size: 1.1rem; }
+        
+        .log-box { background: #111827; border-radius: 12px; padding: 15px; text-align: left; font-size: 0.9rem; height: 100px; overflow-y: auto; border: 1px solid #374151; }
+        .log-box p { margin: 5px 0; border-bottom: 1px solid #1f2937; padding-bottom: 5px; }
+        .log-green { color: var(--kumbu); }
+        .log-red { color: #ef4444; }
+        .log-yellow { color: var(--moral); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Minha Rotina na Banda 🇦🇴</h1>
+        <div class="day-info">Dia <span id="diaAtual">1</span> | Ações restantes: <span id="acoesRestantes">3</span></div>
+
+        <div class="stats-container">
+            <div class="stat-box kumbu">
+                <div class="stat-title">Kumbu (Kz)</div>
+                <div class="stat-value" id="kumbu">1000</div>
+            </div>
+            <div class="stat-box moral">
+                <div class="stat-title">Moral / Energia</div>
+                <div class="stat-value" id="moral">100</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">O que vais fazer agora?</h3>
+            <div class="actions-grid">
+                <button class="btn-trabalhar" id="btnTrabalhar" onclick="trabalhar()">💼 Trabalhar</button>
+                <button class="btn-descansar" id="btnDescansar" onclick="descansar()">🛋️ Descansar</button>
+            </div>
+            <button class="btn-dormir" id="btnDormir" onclick="dormir()">💤 Dormir e Avançar Dia</button>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Diário da Banda</h3>
+            <div class="log-box" id="logBox">
+                <p class="log-yellow">Acordaste. Que dia será hoje em Luanda?</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estado do Jogo
+        let estado = {
+            dia: 1,
+            acoes: 3,
+            kumbu: 1000,
+            moral: 100
+        };
+
+        // Atualizar a tela com os valores atuais
+        function atualizarTela() {
+            document.getElementById('diaAtual').innerText = estado.dia;
+            document.getElementById('acoesRestantes').innerText = estado.acoes;
+            document.getElementById('kumbu').innerText = estado.kumbu;
+            document.getElementById('moral').innerText = estado.moral;
+
+            // Desativar botões se não houver ações ou se a moral for 0
+            const semAcoes = estado.acoes <= 0;
+            const semMoral = estado.moral <= 0;
+            
+            document.getElementById('btnTrabalhar').disabled = semAcoes || semMoral;
+            document.getElementById('btnDescansar').disabled = semAcoes || semMoral;
+            
+            if (semAcoes || semMoral) {
+                document.getElementById('btnDormir').style.display = 'block';
+            } else {
+                document.getElementById('btnDormir').style.display = 'none';
+            }
+        }
+
+        // Função para adicionar mensagens ao diário
+        function addLog(msg, classe) {
+            const logBox = document.getElementById('logBox');
+            const p = document.createElement('p');
+            p.className = classe;
+            p.innerText = msg;
+            logBox.prepend(p);
+        }
+
+        // Ação: Trabalhar
+        function trabalhar() {
+            if (estado.acoes <= 0 || estado.moral <= 0) return;
+            
+            // Gera um valor aleatório de Kumbu entre 500 e 1500
+            let ganho = Math.floor(Math.random() * 1000) + 500;
+            estado.kumbu += ganho;
+            estado.moral -= 20; // Trabalhar cansa
+            estado.acoes--;
+
+            addLog(`Trabalhaste na obra. Ganhaste ${ganho} Kz, mas perdeste 20 de moral.`, 'log-green');
+            atualizarTela();
+            verificarGameOver();
+        }
+
+        // Ação: Descansar
+        function descansar() {
+            if (estado.acoes <= 0) return;
+
+            estado.moral += 30; // Descansar recupera moral
+            if (estado.moral > 100) estado.moral = 100;
+            estado.acoes--;
+
+            addLog(`Ficaste em casa a relaxar. Recuperaste 30 de moral.`, 'log-yellow');
+            atualizarTela();
+        }
+
+        // Ação: Dormir (Avançar Dia)
+        function dormir() {
+            estado.dia++;
+            estado.acoes = 3;
+            
+            // Evento aleatório ao acordar
+            let evento = Math.random();
+            addLog(`--- Dia ${estado.dia} começou ---`, 'log-yellow');
+
+            if (evento < 0.2) {
+                // 20% chance de evento ruim
+                estado.kumbu -= 200;
+                addLog("O táxi avariou no caminho e tiveste que pagar mais 200 Kz.", 'log-red');
+            } else if (evento < 0.4) {
+                // 20% chance de evento bom
+                estado.kumbu += 300;
+                addLog("Encontraste um amigo que te pagou um Kumbu emprestado (300 Kz).", 'log-green');
+            } else if (evento < 0.6) {
+                // 20% chance de evento de moral
+                estado.moral += 15;
+                if (estado.moral > 100) estado.moral = 100;
+                addLog("Dormiste muito bem. O gerador não falhou esta noite. +15 Moral.", 'log-yellow');
+            } else {
+                addLog("Acordaste cedo. O dia está normal em Luanda.", 'log-yellow');
+            }
+
+            if (estado.moral <= 0) {
+                estado.moral = 10;
+                addLog("Estavas exausto, mas conseguiste levantar da cama.", 'log-red');
+            }
+
+            atualizarTela();
+        }
+
+        // Verificação simples de Game Over (se ficar sem dinheiro)
+        function verificarGameOver() {
+            if (estado.kumbu < 0) {
+                alert("A tua banca rebentou! Ficaste sem Kumbu para pagar o táxi. O jogo vai reiniciar.");
+                location.reload();
+            }
+        }
+
+        // Iniciar o jogo
+        atualizarTela();
+    </script>
+</body>
+</html>
