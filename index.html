@@ -36,6 +36,12 @@
         .btn-descansar { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
         .btn-dormir { background: linear-gradient(135deg, #ef4444, #b91c1c); width: 100%; margin-top: 10px; font-size: 1.1rem; }
         
+        /* Loja */
+        .shop-item { display: flex; justify-content: space-between; align-items: center; background: #111827; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #374151;}
+        .shop-item p { margin: 0; text-align: left; font-size: 0.9rem; }
+        .shop-item small { color: #9ca3af; display: block; margin-top: 3px;}
+        .btn-comprar { background: #10b981; padding: 8px 12px; font-size: 0.8rem; border-radius: 6px; }
+
         .log-box { background: #111827; border-radius: 12px; padding: 15px; text-align: left; font-size: 0.9rem; height: 100px; overflow-y: auto; border: 1px solid #374151; }
         .log-box p { margin: 5px 0; border-bottom: 1px solid #1f2937; padding-bottom: 5px; }
         .log-green { color: var(--kumbu); }
@@ -68,6 +74,32 @@
             <button class="btn-dormir" id="btnDormir" onclick="dormir()">💤 Dormir e Avançar Dia</button>
         </div>
 
+        <!-- NOVA SEÇÃO: LOJA DA BANDA -->
+        <div class="card">
+            <h3 style="margin-top:0;">🛒 Loja da Banda</h3>
+            <div class="shop-item">
+                <div>
+                    <p>🍔 Comprar Comida</p>
+                    <small>Custa 500 Kz (+20 Moral)</small>
+                </div>
+                <button class="btn-comprar" onclick="comprar('comida')">Comprar</button>
+            </div>
+            <div class="shop-item">
+                <div>
+                    <p>🚕 Pagar Táxi</p>
+                    <small>Custa 300 Kz (+10 Moral)</small>
+                </div>
+                <button class="btn-comprar" onclick="comprar('taxi')">Comprar</button>
+            </div>
+            <div class="shop-item">
+                <div>
+                    <p>🎬 Ir ao Cinema</p>
+                    <small>Custa 1500 Kz (+40 Moral)</small>
+                </div>
+                <button class="btn-comprar" onclick="comprar('cinema')">Comprar</button>
+            </div>
+        </div>
+
         <div class="card">
             <h3 style="margin-top:0;">Diário da Banda</h3>
             <div class="log-box" id="logBox">
@@ -85,14 +117,12 @@
             moral: 100
         };
 
-        // Atualizar a tela com os valores atuais
         function atualizarTela() {
             document.getElementById('diaAtual').innerText = estado.dia;
             document.getElementById('acoesRestantes').innerText = estado.acoes;
             document.getElementById('kumbu').innerText = estado.kumbu;
             document.getElementById('moral').innerText = estado.moral;
 
-            // Desativar botões se não houver ações ou se a moral for 0
             const semAcoes = estado.acoes <= 0;
             const semMoral = estado.moral <= 0;
             
@@ -106,7 +136,6 @@
             }
         }
 
-        // Função para adicionar mensagens ao diário
         function addLog(msg, classe) {
             const logBox = document.getElementById('logBox');
             const p = document.createElement('p');
@@ -115,52 +144,38 @@
             logBox.prepend(p);
         }
 
-        // Ação: Trabalhar
         function trabalhar() {
             if (estado.acoes <= 0 || estado.moral <= 0) return;
-            
-            // Gera um valor aleatório de Kumbu entre 500 e 1500
             let ganho = Math.floor(Math.random() * 1000) + 500;
             estado.kumbu += ganho;
-            estado.moral -= 20; // Trabalhar cansa
+            estado.moral -= 20;
             estado.acoes--;
-
             addLog(`Trabalhaste na obra. Ganhaste ${ganho} Kz, mas perdeste 20 de moral.`, 'log-green');
             atualizarTela();
-            verificarGameOver();
         }
 
-        // Ação: Descansar
         function descansar() {
             if (estado.acoes <= 0) return;
-
-            estado.moral += 30; // Descansar recupera moral
+            estado.moral += 30;
             if (estado.moral > 100) estado.moral = 100;
             estado.acoes--;
-
             addLog(`Ficaste em casa a relaxar. Recuperaste 30 de moral.`, 'log-yellow');
             atualizarTela();
         }
 
-        // Ação: Dormir (Avançar Dia)
         function dormir() {
             estado.dia++;
             estado.acoes = 3;
-            
-            // Evento aleatório ao acordar
             let evento = Math.random();
             addLog(`--- Dia ${estado.dia} começou ---`, 'log-yellow');
 
             if (evento < 0.2) {
-                // 20% chance de evento ruim
                 estado.kumbu -= 200;
                 addLog("O táxi avariou no caminho e tiveste que pagar mais 200 Kz.", 'log-red');
             } else if (evento < 0.4) {
-                // 20% chance de evento bom
                 estado.kumbu += 300;
                 addLog("Encontraste um amigo que te pagou um Kumbu emprestado (300 Kz).", 'log-green');
             } else if (evento < 0.6) {
-                // 20% chance de evento de moral
                 estado.moral += 15;
                 if (estado.moral > 100) estado.moral = 100;
                 addLog("Dormiste muito bem. O gerador não falhou esta noite. +15 Moral.", 'log-yellow');
@@ -172,19 +187,42 @@
                 estado.moral = 10;
                 addLog("Estavas exausto, mas conseguiste levantar da cama.", 'log-red');
             }
-
             atualizarTela();
         }
 
-        // Verificação simples de Game Over (se ficar sem dinheiro)
-        function verificarGameOver() {
-            if (estado.kumbu < 0) {
-                alert("A tua banca rebentou! Ficaste sem Kumbu para pagar o táxi. O jogo vai reiniciar.");
-                location.reload();
+        // NOVA FUNÇÃO: Comprar na Loja
+        function comprar(item) {
+            if (item === 'comida') {
+                if (estado.kumbu >= 500) {
+                    estado.kumbu -= 500;
+                    estado.moral += 20;
+                    if (estado.moral > 100) estado.moral = 100;
+                    addLog("Compraste comida na rua. +20 de moral.", 'log-green');
+                } else {
+                    alert("Não tens Kumbu suficiente para comprar comida!");
+                }
+            } else if (item === 'taxi') {
+                if (estado.kumbu >= 300) {
+                    estado.kumbu -= 300;
+                    estado.moral += 10;
+                    if (estado.moral > 100) estado.moral = 100;
+                    addLog("Pagaste o táxi para não andares a pé. +10 de moral.", 'log-green');
+                } else {
+                    alert("Não tens Kumbu suficiente para o táxi!");
+                }
+            } else if (item === 'cinema') {
+                if (estado.kumbu >= 1500) {
+                    estado.kumbu -= 1500;
+                    estado.moral += 40;
+                    if (estado.moral > 100) estado.moral = 100;
+                    addLog("Foste ao cinema com os amigos. +40 de moral!", 'log-green');
+                } else {
+                    alert("O cinema custa 1500 Kz. Trabalha mais um pouco!");
+                }
             }
+            atualizarTela();
         }
 
-        // Iniciar o jogo
         atualizarTela();
     </script>
 </body>
