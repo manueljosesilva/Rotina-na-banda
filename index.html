@@ -26,6 +26,10 @@
         .stat-title { font-size: 0.8rem; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; }
         .stat-value { font-size: 1.4rem; font-weight: bold; margin-top: 5px; }
         
+        .level-box { background: linear-gradient(135deg, #b45309, #78350f); border: 2px solid #fbbf24; margin-bottom: 15px; padding: 15px; border-radius: 12px;}
+        .level-box h2 { margin: 0; font-size: 1.2rem; color: #fde68a;}
+        .level-box p { margin: 5px 0 0 0; font-size: 0.9rem; color: #fff;}
+
         .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
         
         button { padding: 16px; border: none; border-radius: 12px; font-size: 1rem; font-weight: bold; cursor: pointer; color: white; transition: transform 0.1s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
@@ -54,6 +58,12 @@
         <h1>Minha Rotina na Banda 🇦🇴</h1>
         <div class="day-info">Dia <span id="diaAtual">1</span> | Ações restantes: <span id="acoesRestantes">3</span></div>
 
+        <!-- STATUS DE NÍVEL -->
+        <div class="level-box">
+            <h2>Nível: <span id="nivelNome">Kandengue</span></h2>
+            <p>Missão: Juntar <span id="metaKumbu">5.000</span> Kz</p>
+        </div>
+
         <div class="stats-container">
             <div class="stat-box kumbu">
                 <div class="stat-title">Kumbu (Kz)</div>
@@ -68,34 +78,21 @@
         <div class="card">
             <h3 style="margin-top:0;">O que vais fazer agora?</h3>
             <div class="actions-grid">
-                <button class="btn-trabalhar" id="btnTrabalhar" onclick="trabalhar()">💼 Trabalhar</button>
+                <button class="btn-trabalhar" id="btnTrabalhar" onclick="iniciarTaxi()">💼 Trabalhar</button>
                 <button class="btn-descansar" id="btnDescansar" onclick="descansar()">🛋️ Descansar</button>
             </div>
             <button class="btn-dormir" id="btnDormir" onclick="dormir()">💤 Dormir e Avançar Dia</button>
         </div>
 
-        <!-- NOVA SEÇÃO: LOJA DA BANDA -->
+        <!-- LOJA -->
         <div class="card">
             <h3 style="margin-top:0;">🛒 Loja da Banda</h3>
             <div class="shop-item">
-                <div>
-                    <p>🍔 Comprar Comida</p>
-                    <small>Custa 500 Kz (+20 Moral)</small>
-                </div>
+                <div><p>🍔 Comida</p><small>500 Kz (+20 Moral)</small></div>
                 <button class="btn-comprar" onclick="comprar('comida')">Comprar</button>
             </div>
             <div class="shop-item">
-                <div>
-                    <p>🚕 Pagar Táxi</p>
-                    <small>Custa 300 Kz (+10 Moral)</small>
-                </div>
-                <button class="btn-comprar" onclick="comprar('taxi')">Comprar</button>
-            </div>
-            <div class="shop-item">
-                <div>
-                    <p>🎬 Ir ao Cinema</p>
-                    <small>Custa 1500 Kz (+40 Moral)</small>
-                </div>
+                <div><p>🎬 Cinema</p><small>1500 Kz (+40 Moral)</small></div>
                 <button class="btn-comprar" onclick="comprar('cinema')">Comprar</button>
             </div>
         </div>
@@ -114,7 +111,15 @@
             dia: 1,
             acoes: 3,
             kumbu: 1000,
-            moral: 100
+            moral: 100,
+            nivel: 1 // 1=Kandengue, 2=Trabalhador, 3=Patrão
+        };
+
+        const metas = {
+            1: { nome: "Kandengue", meta: 5000 },
+            2: { nome: "Trabalhador", meta: 15000 },
+            3: { nome: "Patrão", meta: 50000 },
+            4: { nome: "Lendário", meta: 999999 }
         };
 
         function atualizarTela() {
@@ -122,6 +127,9 @@
             document.getElementById('acoesRestantes').innerText = estado.acoes;
             document.getElementById('kumbu').innerText = estado.kumbu;
             document.getElementById('moral').innerText = estado.moral;
+            
+            document.getElementById('nivelNome').innerText = metas[estado.nivel].nome;
+            document.getElementById('metaKumbu').innerText = metas[estado.nivel].meta;
 
             const semAcoes = estado.acoes <= 0;
             const semMoral = estado.moral <= 0;
@@ -134,6 +142,7 @@
             } else {
                 document.getElementById('btnDormir').style.display = 'none';
             }
+            verificarNivel();
         }
 
         function addLog(msg, classe) {
@@ -144,13 +153,24 @@
             logBox.prepend(p);
         }
 
-        function trabalhar() {
+        // NOVO: MINI-JOGO DO TÁXI
+        function iniciarTaxi() {
             if (estado.acoes <= 0 || estado.moral <= 0) return;
-            let ganho = Math.floor(Math.random() * 1000) + 500;
-            estado.kumbu += ganho;
-            estado.moral -= 20;
+            
+            let chance = Math.random();
+            if (chance > 0.3) { // 70% de chance de encontrar táxi rápido
+                let ganho = Math.floor(Math.random() * 500) + 1000;
+                estado.kumbu += ganho;
+                estado.moral -= 15;
+                addLog(`Apanhaste o táxi rápido! Chegaste ao trabalho e ganhaste ${ganho} Kz.`, 'log-green');
+            } else {
+                let ganho = Math.floor(Math.random() * 500) + 300;
+                estado.kumbu += ganho;
+                estado.moral -= 30;
+                addLog(`O táxi demorou. Foste a pé e chegaste atrasado. Ganhaste só ${ganho} Kz e perdeste mais moral.`, 'log-red');
+            }
+            
             estado.acoes--;
-            addLog(`Trabalhaste na obra. Ganhaste ${ganho} Kz, mas perdeste 20 de moral.`, 'log-green');
             atualizarTela();
         }
 
@@ -170,15 +190,14 @@
             addLog(`--- Dia ${estado.dia} começou ---`, 'log-yellow');
 
             if (evento < 0.2) {
-                estado.kumbu -= 200;
-                addLog("O táxi avariou no caminho e tiveste que pagar mais 200 Kz.", 'log-red');
+                estado.kumbu -= 300;
+                addLog("A luz foi cortada e tiveste que comprar crédito de emergência (-300 Kz).", 'log-red');
             } else if (evento < 0.4) {
-                estado.kumbu += 300;
-                addLog("Encontraste um amigo que te pagou um Kumbu emprestado (300 Kz).", 'log-green');
+                estado.kumbu += 500;
+                addLog("Um amigo pagou-te uma dívida antiga (+500 Kz).", 'log-green');
             } else if (evento < 0.6) {
-                estado.moral += 15;
-                if (estado.moral > 100) estado.moral = 100;
-                addLog("Dormiste muito bem. O gerador não falhou esta noite. +15 Moral.", 'log-yellow');
+                estado.moral = 100;
+                addLog("Dormiste profundamente. Moral totalmente recuperada!", 'log-yellow');
             } else {
                 addLog("Acordaste cedo. O dia está normal em Luanda.", 'log-yellow');
             }
@@ -190,7 +209,6 @@
             atualizarTela();
         }
 
-        // NOVA FUNÇÃO: Comprar na Loja
         function comprar(item) {
             if (item === 'comida') {
                 if (estado.kumbu >= 500) {
@@ -198,29 +216,30 @@
                     estado.moral += 20;
                     if (estado.moral > 100) estado.moral = 100;
                     addLog("Compraste comida na rua. +20 de moral.", 'log-green');
-                } else {
-                    alert("Não tens Kumbu suficiente para comprar comida!");
-                }
-            } else if (item === 'taxi') {
-                if (estado.kumbu >= 300) {
-                    estado.kumbu -= 300;
-                    estado.moral += 10;
-                    if (estado.moral > 100) estado.moral = 100;
-                    addLog("Pagaste o táxi para não andares a pé. +10 de moral.", 'log-green');
-                } else {
-                    alert("Não tens Kumbu suficiente para o táxi!");
-                }
+                } else { alert("Sem Kumbu suficiente!"); }
             } else if (item === 'cinema') {
                 if (estado.kumbu >= 1500) {
                     estado.kumbu -= 1500;
                     estado.moral += 40;
                     if (estado.moral > 100) estado.moral = 100;
                     addLog("Foste ao cinema com os amigos. +40 de moral!", 'log-green');
-                } else {
-                    alert("O cinema custa 1500 Kz. Trabalha mais um pouco!");
-                }
+                } else { alert("O cinema custa 1500 Kz!"); }
             }
             atualizarTela();
+        }
+
+        // VERIFICAR SE SUBIU DE NÍVEL
+        function verificarNivel() {
+            let metaAtual = metas[estado.nivel].meta;
+            if (estado.kumbu >= metaAtual && estado.nivel < 4) {
+                estado.nivel++;
+                addLog(`🎉 PARABÉNS! Subiste para o nível: ${metas[estado.nivel].nome}!`, 'log-green');
+                // Bónus por subir de nível
+                estado.kumbu += 2000; 
+                setTimeout(() => {
+                    alert(`🎉 PARABÉNS! Agora és um ${metas[estado.nivel].nome}! Ganhaste um bónus de 2000 Kz.`);
+                }, 500);
+            }
         }
 
         atualizarTela();
